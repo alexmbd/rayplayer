@@ -85,48 +85,14 @@ MediaPlayerPage::MediaPlayerPage(Font *font)
     m_progressSlider.trackColor(Colors::ProgressBase);
     m_progressSlider.fillColor(Colors::ProgressPlayed);
     m_progressSlider.handleColor(Colors::ScrubberHandle);
-    m_progressSlider.onValueChange = [this](double value) {
-        if (!m_mediaPlayer.hasMedia()) { return; }
-        m_mediaPlayer.seek(value * m_mediaPlayer.duration(), true);
-    };
 
     m_playBtn.icon(std::addressof(m_textures["play"]));
     m_playBtn.iconSize(PageConstants::IconSize);
-    m_playBtn.onClick = [this]() {
-        if (!m_mediaPlayer.hasMedia()) { return; }
-        if (m_mediaPlayer.isPaused())
-        {
-            m_playBtn.icon(std::addressof(m_textures["pause"]));
-            m_mediaPlayer.play();
-        }
-        else
-        {
-            m_playBtn.icon(std::addressof(m_textures["play"]));
-            m_mediaPlayer.pause();
-        }
-    };
 
     m_volumeBtn.icon(std::addressof(m_textures["volumehigh"]));
     m_volumeBtn.iconSize(PageConstants::IconSize);
-    m_volumeBtn.onClick = [this]() {
-        if (!m_mediaPlayer.hasMedia()) { return; }
-        if (m_mediaPlayer.isMuted())
-        {
-            m_volumeBtn.icon(std::addressof(m_textures["volumehigh"]));
-            m_mediaPlayer.unmute();
-        }
-        else
-        {
-            m_volumeBtn.icon(std::addressof(m_textures["volumemute"]));
-            m_mediaPlayer.mute();
-        }
-    };
 
     m_volumeSlider.trackColor(Colors::ProgressBase);
-    m_volumeSlider.onValueChange = [this](double value) {
-        if (!m_mediaPlayer.hasMedia()) { return; }
-        m_mediaPlayer.volume(value * 100.0, true);
-    };
 }
 
 MediaPlayerPage::~MediaPlayerPage()
@@ -148,36 +114,34 @@ void MediaPlayerPage::update()
 
     if (m_mediaPlayer.hasMedia())
     {
-        if (IsKeyPressed(KEY_SPACE))
-        {
-            if (m_mediaPlayer.isPaused())
-            {
-                m_playBtn.icon(std::addressof(m_textures["pause"]));
-                m_mediaPlayer.play();
-            }
-            else
-            {
-                m_playBtn.icon(std::addressof(m_textures["play"]));
-                m_mediaPlayer.pause();
-            }
-        }
+        // Keyboard Events
+        if (IsKeyPressed(KEY_SPACE)) { m_mediaPlayer.isPaused() ? m_mediaPlayer.play() : m_mediaPlayer.pause(); }
         else if (IsKeyPressed(KEY_LEFT)) { m_mediaPlayer.seek(-5.0); }
         else if (IsKeyPressed(KEY_RIGHT)) { m_mediaPlayer.seek(5.0); }
         else if (IsKeyPressed(KEY_UP)) { m_mediaPlayer.volume(5.0); }
         else if (IsKeyPressed(KEY_DOWN)) { m_mediaPlayer.volume(-5.0); }
         else if (IsKeyPressed(KEY_F)) { ToggleFullscreen(); }
+
+        // Mouse Events
+        auto mouseEvent = MouseEvent{MOUSE_BUTTON_LEFT};
+        m_progressSlider.value(m_mediaPlayer.currentTime() / (m_mediaPlayer.duration() == 0.0 ? 1.0 : m_mediaPlayer.duration()));
+        if (m_progressSlider.isDragged(mouseEvent)) { m_mediaPlayer.seek(m_progressSlider.value() * m_mediaPlayer.duration(), true); }
+
+        if (m_playBtn.isClicked(mouseEvent)) { m_mediaPlayer.isPaused() ? m_mediaPlayer.play() : m_mediaPlayer.pause(); }
+        if (m_volumeBtn.isClicked(mouseEvent)) { m_mediaPlayer.isMuted() ? m_mediaPlayer.unmute() : m_mediaPlayer.mute(); }
+
+        m_volumeSlider.value(m_mediaPlayer.volume() / 100.0);
+        if (m_volumeSlider.isDragged(mouseEvent)) { m_mediaPlayer.volume(m_volumeSlider.value() * 100.0, true); }
     }
 
     m_mediaPlayer.update();
     computeLayout();
 
-    auto mouseEvent = MouseEvent{MOUSE_BUTTON_LEFT};
-    m_progressSlider.value(m_mediaPlayer.currentTime() / (m_mediaPlayer.duration() == 0.0 ? 1.0 : m_mediaPlayer.duration()));
-    m_progressSlider.update(mouseEvent);
-    m_playBtn.update(mouseEvent);
-    m_volumeBtn.update(mouseEvent);
-    m_volumeSlider.value(m_mediaPlayer.volume() / 100.0);
-    m_volumeSlider.update(mouseEvent);
+    if (m_mediaPlayer.hasMedia())
+    {
+        handlePlayPause();
+        handleVolume();
+    }
 }
 
 void MediaPlayerPage::draw()
@@ -223,5 +187,25 @@ void MediaPlayerPage::computeLayout()
 
     m_volumeSlider.bounds(Rectangle{x, controlsY + (m_volumeBtn.iconSize() + PageConstants::IconButtonPadding) * 0.45f,
                                     PageConstants::VolumeSliderWidth, PageConstants::ProgressHeight});
+}
+
+void MediaPlayerPage::handlePlayPause()
+{ m_mediaPlayer.isPaused() ? m_playBtn.icon(std::addressof(m_textures["play"])) : m_playBtn.icon(std::addressof(m_textures["pause"])); }
+
+void MediaPlayerPage::handleVolume()
+{
+    if (m_mediaPlayer.isMuted() || m_mediaPlayer.volume() == 0.0)
+    {
+        m_volumeBtn.icon(std::addressof(m_textures["volumemute"]));
+        return;
+    }
+
+    double value = m_mediaPlayer.volume();
+    if (value > 65.0) { m_volumeBtn.icon(std::addressof(m_textures["volumehigh"])); }
+    else if ((value <= 65.0) && (value > 30.0)) { m_volumeBtn.icon(std::addressof(m_textures["volume"])); }
+    else
+    {
+        m_volumeBtn.icon(std::addressof(m_textures["volumelow"]));
+    }
 }
 }

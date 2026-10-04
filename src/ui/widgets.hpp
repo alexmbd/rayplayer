@@ -2,8 +2,6 @@
 
 #include "raylib.h"
 
-#include <functional>
-
 namespace Rayplayer
 {
 // ---------- MOUSE EVENT ----------
@@ -39,7 +37,6 @@ class Widget
     void visible(bool value);
     [[nodiscard]] bool visible() const;
 
-    virtual void update(const MouseEvent &event);
     virtual void draw() = 0;
 
   private:
@@ -52,14 +49,13 @@ class Widget
 class Button final : public Widget
 {
   public:
-    std::function<void()> onClick;
-
     void icon(const Texture2D *texture);
 
     void iconSize(float size);
     [[nodiscard]] float iconSize() const;
 
-    void update(const MouseEvent &event) override;
+    [[nodiscard]] bool isClicked(const MouseEvent &event);
+
     void draw() override;
 
   private:
@@ -73,8 +69,6 @@ class Button final : public Widget
 class Slider final : public Widget
 {
   public:
-    std::function<void(double)> onValueChange;
-
     void value(double val);
     [[nodiscard]] double value() const;
 
@@ -82,7 +76,8 @@ class Slider final : public Widget
     void fillColor(Color color);
     void trackColor(Color color);
 
-    void update(const MouseEvent &event) override;
+    [[nodiscard]] bool isDragged(const MouseEvent &event);
+
     void draw() override;
 
   private:
@@ -92,7 +87,6 @@ class Slider final : public Widget
 
     double m_value{};
     bool m_isDragging{false};
-    bool m_isHovered{false};
 
     Vector2 m_handleCenter{};
     float m_handleRadius{7.0f};

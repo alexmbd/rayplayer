@@ -43,5 +43,8 @@ class MediaPlayerPage final : public Page
     Slider m_volumeSlider;
 
     void computeLayout();
+
+    void handlePlayPause();
+    void handleVolume();
 };
 }

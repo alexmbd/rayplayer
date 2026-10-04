@@ -20,7 +20,6 @@ void Widget::bounds(Rectangle rect) { m_bounds = rect; }
 Rectangle Widget::bounds() const { return m_bounds; }
 void Widget::visible(bool value) { m_visible = value; }
 bool Widget::visible() const { return m_visible; }
-void Widget::update(const MouseEvent &event) {}
 
 // ---------- BUTTON ----------
 
@@ -28,11 +27,10 @@ void Button::icon(const Texture2D *texture) { m_texture = texture; }
 void Button::iconSize(float size) { m_iconSize = size; }
 float Button::iconSize() const { return m_iconSize; }
 
-void Button::update(const MouseEvent &event)
+bool Button::isClicked(const MouseEvent &event)
 {
-    Widget::update(event);
     m_isHovered = visible() && CheckCollisionPointRec(event.pos, bounds());
-    if (m_isHovered && event.pressed && onClick) { onClick(); }
+    return m_isHovered && event.pressed;
 }
 
 void Button::draw()
@@ -62,25 +60,24 @@ void Slider::handleColor(Color color) { m_handleColor = color; }
 void Slider::fillColor(Color color) { m_fillColor = color; }
 void Slider::trackColor(Color color) { m_trackColor = color; }
 
-void Slider::update(const MouseEvent &event)
+bool Slider::isDragged(const MouseEvent &event)
 {
-    Widget::update(event);
     Rectangle rect = bounds();
 
     if (m_isDragging)
     {
         const float val = rect.width > 0.0f ? (event.pos.x - rect.x) / rect.width : 0.0f;
         m_value         = std::clamp(static_cast<double>(val), 0.0, 1.0);
-        if (onValueChange) { onValueChange(m_value); }
         if (event.released) { m_isDragging = false; }
     }
     else
     {
         Rectangle hitRect{rect.x - 4.0f, rect.y - 4.0f, rect.width + 8.0f, rect.height + 8.0f};
-        m_isHovered = CheckCollisionPointRec(event.pos, hitRect) || CheckCollisionPointCircle(event.pos, m_handleCenter, m_handleRadius);
-        m_isHovered = m_isHovered && visible();
-        if (m_isHovered && event.pressed) { m_isDragging = true; }
+        bool isHovered = CheckCollisionPointRec(event.pos, hitRect) || CheckCollisionPointCircle(event.pos, m_handleCenter, m_handleRadius);
+        isHovered      = isHovered && visible();
+        if (isHovered && event.pressed) { m_isDragging = true; }
     }
+    return m_isDragging;
 }
 
 void Slider::draw()
