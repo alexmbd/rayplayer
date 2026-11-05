@@ -48,7 +48,7 @@ void Button::draw()
     if (m_texture != nullptr)
     {
         const Rectangle src{0, 0, static_cast<float>(m_texture->width), static_cast<float>(m_texture->height)};
-        DrawTexturePro(*m_texture, src, iconRect, {0.0f, 0.0f}, 0.0f, WHITE);
+        DrawTexturePro(*m_texture, src, iconRect, {0.0f, 0.0f}, 0.0f, Color{255, 255, 255, 255});
     }
 }
 
@@ -75,7 +75,12 @@ bool Slider::isDragged(const MouseEvent &event)
         Rectangle hitRect{rect.x - 4.0f, rect.y - 4.0f, rect.width + 8.0f, rect.height + 8.0f};
         bool isHovered = CheckCollisionPointRec(event.pos, hitRect) || CheckCollisionPointCircle(event.pos, m_handleCenter, m_handleRadius);
         isHovered      = isHovered && visible();
-        if (isHovered && event.pressed) { m_isDragging = true; }
+        if (isHovered && event.pressed)
+        {
+            m_isDragging    = true;
+            const float val = rect.width > 0.0f ? (event.pos.x - rect.x) / rect.width : 0.0f;
+            m_value         = std::clamp(static_cast<double>(val), 0.0, 1.0);
+        }
     }
     return m_isDragging;
 }

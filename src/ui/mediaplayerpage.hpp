@@ -41,10 +41,12 @@ class MediaPlayerPage final : public Page
     Button m_playBtn;
     Button m_volumeBtn;
     Slider m_volumeSlider;
+    Button m_fullscreenBtn;
 
     void computeLayout();
 
     void handlePlayPause();
+    void handleFullscreen();
     void handleVolume();
 };
 }

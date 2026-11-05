@@ -12,7 +12,6 @@ namespace Colors
 {
 constexpr Color GradientTop{0, 0, 0, 170};
 constexpr Color GradientBottom{0, 0, 0, 190};
-constexpr Color Transparent{0, 0, 0, 0};
 
 constexpr Color ProgressPlayed{255, 0, 0, 255};
 constexpr Color ProgressBuffered{255, 255, 255, 100};
@@ -21,9 +20,6 @@ constexpr Color ScrubberHandle{255, 0, 0, 255};
 
 constexpr Color TextPrimary{255, 255, 255, 255};
 constexpr Color TextSecondary{255, 255, 255, 180};
-
-constexpr Color HoverOverlay{255, 255, 255, 40};
-constexpr Color IconTint{255, 255, 255, 255};
 }
 
 namespace PageConstants
@@ -74,12 +70,14 @@ MediaPlayerPage::MediaPlayerPage(Font *font)
     m_mediaPlayer.init();
     SetTextureFilter(m_mediaPlayer.texture().texture, TEXTURE_FILTER_BILINEAR);
 
-    m_textures["pause"]      = LoadTexture("resources/icons/pause32.png");
-    m_textures["play"]       = LoadTexture("resources/icons/play32.png");
-    m_textures["volume"]     = LoadTexture("resources/icons/volume32.png");
-    m_textures["volumehigh"] = LoadTexture("resources/icons/volumehigh32.png");
-    m_textures["volumelow"]  = LoadTexture("resources/icons/volumelow32.png");
-    m_textures["volumemute"] = LoadTexture("resources/icons/volumemute32.png");
+    m_textures["pause"]      = LoadTexture("resources/icons/32x32/pause.png");
+    m_textures["play"]       = LoadTexture("resources/icons/32x32/play.png");
+    m_textures["volume"]     = LoadTexture("resources/icons/32x32/volume.png");
+    m_textures["volumehigh"] = LoadTexture("resources/icons/32x32/volumehigh.png");
+    m_textures["volumelow"]  = LoadTexture("resources/icons/32x32/volumelow.png");
+    m_textures["volumemute"] = LoadTexture("resources/icons/32x32/volumemute.png");
+    m_textures["compress"]   = LoadTexture("resources/icons/32x32/compress.png");
+    m_textures["expand"]     = LoadTexture("resources/icons/32x32/expand.png");
     for (const auto &[_, texture] : m_textures) { SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR); }
 
     m_progressSlider.trackColor(Colors::ProgressBase);
@@ -93,6 +91,9 @@ MediaPlayerPage::MediaPlayerPage(Font *font)
     m_volumeBtn.iconSize(PageConstants::IconSize);
 
     m_volumeSlider.trackColor(Colors::ProgressBase);
+
+    m_fullscreenBtn.icon(std::addressof(m_textures["expand"]));
+    m_fullscreenBtn.iconSize(PageConstants::IconSize);
 }
 
 MediaPlayerPage::~MediaPlayerPage()
@@ -120,7 +121,7 @@ void MediaPlayerPage::update()
         else if (IsKeyPressed(KEY_RIGHT)) { m_mediaPlayer.seek(5.0); }
         else if (IsKeyPressed(KEY_UP)) { m_mediaPlayer.volume(5.0); }
         else if (IsKeyPressed(KEY_DOWN)) { m_mediaPlayer.volume(-5.0); }
-        else if (IsKeyPressed(KEY_F)) { ToggleFullscreen(); }
+        else if (IsKeyPressed(KEY_F)) { ToggleBorderlessWindowed(); }
 
         // Mouse Events
         auto mouseEvent = MouseEvent{MOUSE_BUTTON_LEFT};
@@ -132,6 +133,8 @@ void MediaPlayerPage::update()
 
         m_volumeSlider.value(m_mediaPlayer.volume() / 100.0);
         if (m_volumeSlider.isDragged(mouseEvent)) { m_mediaPlayer.volume(m_volumeSlider.value() * 100.0, true); }
+
+        if (m_fullscreenBtn.isClicked(mouseEvent)) { ToggleBorderlessWindowed(); }
     }
 
     m_mediaPlayer.update();
@@ -140,8 +143,11 @@ void MediaPlayerPage::update()
     if (m_mediaPlayer.hasMedia())
     {
         handlePlayPause();
+        handleFullscreen();
         handleVolume();
     }
+
+    if (!IsWindowFocused() && IsWindowState(FLAG_WINDOW_UNDECORATED)) { MinimizeWindow(); }
 }
 
 void MediaPlayerPage::draw()
@@ -163,6 +169,7 @@ void MediaPlayerPage::draw()
     m_playBtn.draw();
     m_volumeBtn.draw();
     m_volumeSlider.draw();
+    m_fullscreenBtn.draw();
 }
 
 void MediaPlayerPage::computeLayout()
@@ -187,10 +194,20 @@ void MediaPlayerPage::computeLayout()
 
     m_volumeSlider.bounds(Rectangle{x, controlsY + (m_volumeBtn.iconSize() + PageConstants::IconButtonPadding) * 0.45f,
                                     PageConstants::VolumeSliderWidth, PageConstants::ProgressHeight});
+
+    m_fullscreenBtn.bounds(Rectangle{screenW - PageConstants::Margin - m_fullscreenBtn.iconSize() - PageConstants::IconButtonPadding,
+                                     controlsY, m_fullscreenBtn.iconSize() + PageConstants::IconButtonPadding,
+                                     m_fullscreenBtn.iconSize() + PageConstants::IconButtonPadding});
 }
 
 void MediaPlayerPage::handlePlayPause()
 { m_mediaPlayer.isPaused() ? m_playBtn.icon(std::addressof(m_textures["play"])) : m_playBtn.icon(std::addressof(m_textures["pause"])); }
+
+void MediaPlayerPage::handleFullscreen()
+{
+    IsWindowState(FLAG_WINDOW_UNDECORATED) ? m_fullscreenBtn.icon(std::addressof(m_textures["compress"]))
+                                           : m_fullscreenBtn.icon(std::addressof(m_textures["expand"]));
+}
 
 void MediaPlayerPage::handleVolume()
 {
