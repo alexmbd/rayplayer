@@ -3,6 +3,8 @@
 #include "log.hpp"
 #include "ui/mediaplayerpage.hpp"
 
+#include "raylib.h"
+
 namespace Rayplayer
 {
 namespace
@@ -58,12 +60,9 @@ namespace details
 {
 Application::Application()
 {
-    m_font               = LoadFont("resources/fonts/Roboto/static/Roboto-Regular.ttf");
     m_currentId          = m_nextId++;
-    m_pages[m_currentId] = std::make_unique<MediaPlayerPage>(std::addressof(m_font));
+    m_pages[m_currentId] = std::make_unique<MediaPlayerPage>();
 }
-
-Application::~Application() { UnloadFont(m_font); }
 
 void Application::update()
 {

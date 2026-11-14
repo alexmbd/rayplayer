@@ -2,6 +2,9 @@
 
 #include "raylib.h"
 
+#include <array>
+#include <string>
+
 namespace Rayplayer
 {
 // ---------- MOUSE EVENT ----------
@@ -17,78 +20,103 @@ struct MouseEvent
     MouseEvent(MouseButton button);
 };
 
-// ---------- WIDGET ----------
+// ---------- ICON BUTTON ----------
 
-class Widget
+template <std::size_t Count> struct IconButton
 {
-  public:
-    Widget()                                   = default;
-    virtual ~Widget()                          = default;
+    std::array<Texture2D, Count> icons;
+    std::size_t iconIndex{};
+    Rectangle bounds{};
+    float iconSize{};
+    bool isHovered{false};
 
-    Widget(Widget &&other) noexcept            = delete;
-    Widget &operator=(Widget &&other) noexcept = delete;
+    IconButton() = default;
+    ~IconButton()
+    {
+        for (const auto &icon : icons) { UnloadTexture(icon); }
+    }
 
-    Widget(const Widget &)                     = delete;
-    Widget &operator=(const Widget &)          = delete;
+    IconButton(IconButton &&other) noexcept            = delete;
+    IconButton &operator=(IconButton &&other) noexcept = delete;
+    IconButton(const IconButton &)                     = delete;
+    IconButton &operator=(const IconButton &)          = delete;
 
-    void bounds(Rectangle rect);
-    [[nodiscard]] Rectangle bounds() const;
+    [[nodiscard]] bool isClicked(const MouseEvent &event)
+    {
+        isHovered = CheckCollisionPointRec(event.pos, bounds);
+        return isHovered && event.pressed;
+    }
 
-    void visible(bool value);
-    [[nodiscard]] bool visible() const;
+    void draw()
+    {
+        if (isHovered)
+        {
+            const Vector2 center{bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f};
+            DrawCircleV(center, bounds.width * 0.5f, Color{255, 255, 255, 40});
+        }
 
-    virtual void draw() = 0;
-
-  private:
-    Rectangle m_bounds{};
-    bool m_visible{true};
+        const Rectangle iconRect{bounds.x + (bounds.width - iconSize) * 0.5f, bounds.y + (bounds.height - iconSize) * 0.5f, iconSize,
+                                 iconSize};
+        const Rectangle src{0, 0, static_cast<float>(icons[iconIndex].width), static_cast<float>(icons[iconIndex].height)};
+        DrawTexturePro(icons[iconIndex], src, iconRect, {0.0f, 0.0f}, 0.0f, Color{255, 255, 255, 255});
+    }
 };
 
-// ---------- BUTTON ----------
-
-class Button final : public Widget
+inline Texture2D loadIcon(const char *filename)
 {
-  public:
-    void icon(const Texture2D *texture);
-
-    void iconSize(float size);
-    [[nodiscard]] float iconSize() const;
-
-    [[nodiscard]] bool isClicked(const MouseEvent &event);
-
-    void draw() override;
-
-  private:
-    const Texture2D *m_texture{};
-    float m_iconSize{};
-    bool m_isHovered{false};
-};
+    Texture2D texture = LoadTexture(filename);
+    SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+    return texture;
+}
 
 // ---------- SLIDER ----------
 
-class Slider final : public Widget
+struct Slider
 {
-  public:
-    void value(double val);
-    [[nodiscard]] double value() const;
+    double value{};
 
-    void handleColor(Color color);
-    void fillColor(Color color);
-    void trackColor(Color color);
+    Rectangle bounds{};
+
+    Color handleColor{};
+    Color fillColor{};
+    Color trackColor{};
+
+    Vector2 handleCenter{};
+    float handleRadius{};
+
+    bool isDragging{false};
+
+    Slider()                                   = default;
+    ~Slider()                                  = default;
+
+    Slider(Slider &&other) noexcept            = delete;
+    Slider &operator=(Slider &&other) noexcept = delete;
+    Slider(const Slider &)                     = delete;
+    Slider &operator=(const Slider &)          = delete;
 
     [[nodiscard]] bool isDragged(const MouseEvent &event);
-
-    void draw() override;
-
-  private:
-    Color m_handleColor{WHITE};
-    Color m_fillColor{WHITE};
-    Color m_trackColor{GRAY};
-
-    double m_value{};
-    bool m_isDragging{false};
-
-    Vector2 m_handleCenter{};
-    float m_handleRadius{7.0f};
+    void draw();
 };
+
+// ---------- LABEL ----------
+
+struct Label
+{
+    Font font{};
+    std::string text{};
+    Color textColor{};
+    Rectangle bounds{};
+
+    Label() = default;
+    ~Label();
+
+    Label(Label &&other) noexcept            = delete;
+    Label &operator=(Label &&other) noexcept = delete;
+    Label(const Label &)                     = delete;
+    Label &operator=(const Label &)          = delete;
+
+    void draw();
+};
+
+inline Font loadFont(const char *filename, int fontSize) { return LoadFontEx(filename, fontSize, nullptr, 0); }
 }
