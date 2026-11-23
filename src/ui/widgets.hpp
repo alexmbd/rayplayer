@@ -3,10 +3,14 @@
 #include "raylib.h"
 
 #include <array>
+#include <cstdint>
 #include <string>
 
 namespace Rayplayer
 {
+Font loadFontRes(const unsigned char *font, int32_t dataSize, int32_t fontSize);
+Texture2D loadIconRes(const char *icon, int32_t width, int32_t height);
+
 // ---------- MOUSE EVENT ----------
 
 struct MouseEvent
@@ -20,55 +24,6 @@ struct MouseEvent
     MouseEvent(MouseButton button);
 };
 
-// ---------- ICON BUTTON ----------
-
-template <std::size_t Count> struct IconButton
-{
-    std::array<Texture2D, Count> icons;
-    std::size_t iconIndex{};
-    Rectangle bounds{};
-    float iconSize{};
-    bool isHovered{false};
-
-    IconButton() = default;
-    ~IconButton()
-    {
-        for (const auto &icon : icons) { UnloadTexture(icon); }
-    }
-
-    IconButton(IconButton &&other) noexcept            = delete;
-    IconButton &operator=(IconButton &&other) noexcept = delete;
-    IconButton(const IconButton &)                     = delete;
-    IconButton &operator=(const IconButton &)          = delete;
-
-    [[nodiscard]] bool isClicked(const MouseEvent &event)
-    {
-        isHovered = CheckCollisionPointRec(event.pos, bounds);
-        return isHovered && event.pressed;
-    }
-
-    void draw()
-    {
-        if (isHovered)
-        {
-            const Vector2 center{bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f};
-            DrawCircleV(center, bounds.width * 0.5f, Color{255, 255, 255, 40});
-        }
-
-        const Rectangle iconRect{bounds.x + (bounds.width - iconSize) * 0.5f, bounds.y + (bounds.height - iconSize) * 0.5f, iconSize,
-                                 iconSize};
-        const Rectangle src{0, 0, static_cast<float>(icons[iconIndex].width), static_cast<float>(icons[iconIndex].height)};
-        DrawTexturePro(icons[iconIndex], src, iconRect, {0.0f, 0.0f}, 0.0f, Color{255, 255, 255, 255});
-    }
-};
-
-inline Texture2D loadIcon(const char *filename)
-{
-    Texture2D texture = LoadTexture(filename);
-    SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
-    return texture;
-}
-
 // ---------- SLIDER ----------
 
 struct Slider
@@ -80,11 +35,13 @@ struct Slider
     Color handleColor{};
     Color fillColor{};
     Color trackColor{};
+    Color hoveredColor{};
 
     Vector2 handleCenter{};
     float handleRadius{};
 
     bool isDragging{false};
+    bool isHovered{false};
 
     Slider()                                   = default;
     ~Slider()                                  = default;
@@ -118,5 +75,33 @@ struct Label
     void draw();
 };
 
-inline Font loadFont(const char *filename, int fontSize) { return LoadFontEx(filename, fontSize, nullptr, 0); }
+// ---------- ICON BUTTON ----------
+
+template <std::size_t Count> struct IconButton
+{
+    std::array<Texture2D, Count> icons;
+    Rectangle bounds{};
+    std::size_t iconIndex{};
+    float iconSize{};
+
+    Color iconColor{}; // NOTE: This assumes that the svg is a solid white icon
+    Color backgroundColor{};
+    Color hoveredColor{};
+
+    bool isHovered{false};
+
+    IconButton() = default;
+    ~IconButton();
+
+    IconButton(IconButton &&other) noexcept            = delete;
+    IconButton &operator=(IconButton &&other) noexcept = delete;
+    IconButton(const IconButton &)                     = delete;
+    IconButton &operator=(const IconButton &)          = delete;
+
+    [[nodiscard]] bool isClicked(const MouseEvent &event);
+    void draw();
+};
+
+extern template struct IconButton<2>;
+extern template struct IconButton<4>;
 }

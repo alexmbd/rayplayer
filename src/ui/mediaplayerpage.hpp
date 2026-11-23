@@ -26,11 +26,12 @@ class MediaPlayerPage final : public Page
 
     Label m_mediaTitleLbl;
 
+    Label m_progressLbl;
+    Label m_durationLbl;
     Slider m_progressSlider;
     IconButton<2> m_playBtn;
     IconButton<4> m_volumeBtn;
     Slider m_volumeSlider;
-    Label m_progressLbl;
     IconButton<2> m_fullscreenBtn;
 
     double m_lastMouseMovedSecs{};
@@ -41,6 +42,7 @@ class MediaPlayerPage final : public Page
     void handlePlayPause();
     void handleFullscreen();
     void handleVolume();
+    void handleDuration();
     void handleProgress();
 };
 }

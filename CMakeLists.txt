@@ -7,10 +7,15 @@ set(CMAKE_BUILD_TYPE Release)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/cmake/dist)
 
-# mpv
+# lunasvg (3.5.0)
+set(LUNASVG_DISABLE_LOAD_SYSTEM_FONTS ON)
+set(LUNASVG_BUILD_EXAMPLES OFF)
+add_subdirectory(external/lunasvg)
+
+# mpv (0.41.0)
 find_library(MPV_LIB mpv.dll HINTS "${PROJECT_SOURCE_DIR}/external/mpv")
 
-# raylib
+# raylib (6.0)
 set(CUSTOMIZE_BUILD ON)
 set(USE_AUDIO OFF)
 set(SUPPORT_MODULE_RMODELS OFF)
@@ -71,10 +76,11 @@ if(MINGW)
     target_link_options(${CMAKE_PROJECT_NAME} PRIVATE "-static" "-static-libgcc" "-static-libstdc++" "-Wl,-Bstatic" "-lwinpthread")    
 endif()
 
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE stdc++exp raylib ${MPV_LIB})
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE stdc++exp lunasvg raylib ${MPV_LIB})
 target_include_directories(${CMAKE_PROJECT_NAME}
     PRIVATE 
     ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/external/lunasvg/include
     ${PROJECT_SOURCE_DIR}/external/mpv/include
     ${PROJECT_SOURCE_DIR}/external/raylib/src
     ${PROJECT_SOURCE_DIR}/external/raylib/src/external/glfw/include
