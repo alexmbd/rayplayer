@@ -1,6 +1,5 @@
 #pragma once
 
-#include "mediaplayer/mediaplayer.hpp"
 #include "page.hpp"
 #include "widgets.hpp"
 
@@ -10,7 +9,7 @@ class MediaPlayerPage final : public Page
 {
   public:
     MediaPlayerPage();
-    ~MediaPlayerPage() override                                  = default;
+    ~MediaPlayerPage() override;
 
     MediaPlayerPage(MediaPlayerPage &&other) noexcept            = delete;
     MediaPlayerPage &operator=(MediaPlayerPage &&other) noexcept = delete;
@@ -22,8 +21,6 @@ class MediaPlayerPage final : public Page
     void draw() override;
 
   private:
-    MediaPlayer m_mediaPlayer;
-
     Label m_mediaTitleLbl;
 
     Label m_progressLbl;

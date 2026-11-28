@@ -1,10 +1,12 @@
 #include "mediaplayerpage.hpp"
+#include "mediaplayer/mediaplayer.hpp"
 #include "resources/fonts/robotobold.hpp"
 #include "resources/fonts/robotoregular.hpp"
 #include "resources/icons/icons.hpp"
 
 #include "rlgl.h"
 
+#include <format>
 #include <vector>
 
 namespace Rayplayer
@@ -65,8 +67,7 @@ MediaPlayerPage::MediaPlayerPage()
     using namespace Colors;
     using namespace PageConstants;
 
-    m_mediaPlayer.init();
-    SetTextureFilter(m_mediaPlayer.texture().texture, TEXTURE_FILTER_BILINEAR);
+    MediaPlayer::init();
 
     // Top Bar
     m_mediaTitleLbl.font      = loadFontRes(fonts::RobotoBold, fonts::RobotoBoldLen, MediaTitleFontSize);
@@ -117,6 +118,8 @@ MediaPlayerPage::MediaPlayerPage()
     m_fullscreenBtn.hoveredColor    = Accent;
 }
 
+MediaPlayerPage::~MediaPlayerPage() { MediaPlayer::shutdown(); }
+
 void MediaPlayerPage::update()
 {
     if (IsFileDropped())
@@ -125,11 +128,11 @@ void MediaPlayerPage::update()
         std::vector<std::string> droppedFilePaths;
         for (uint32_t i = 0; i < droppedFiles.count; i++) { droppedFilePaths.push_back(droppedFiles.paths[i]); }
         UnloadDroppedFiles(droppedFiles);
-        if (droppedFilePaths.size() >= 1) { m_mediaPlayer.loadMedia(droppedFilePaths[0].c_str()); }
+        if (droppedFilePaths.size() >= 1) { MediaPlayer::loadMedia(droppedFilePaths[0].c_str()); }
         m_playBtn.iconIndex = 0;
     }
 
-    if (m_mediaPlayer.hasMedia())
+    if (MediaPlayer::hasMedia())
     {
         // Mouse Events
         const Vector2 mouseDelta = GetMouseDelta();
@@ -158,14 +161,14 @@ void MediaPlayerPage::update()
         }
 
         const auto mouseEvent  = MouseEvent{MOUSE_BUTTON_LEFT};
-        m_progressSlider.value = m_mediaPlayer.currentTime() / (m_mediaPlayer.duration() == 0.0 ? 1.0 : m_mediaPlayer.duration());
-        if (m_progressSlider.isDragged(mouseEvent)) { m_mediaPlayer.seek(m_progressSlider.value * m_mediaPlayer.duration(), true); }
+        m_progressSlider.value = MediaPlayer::currentTime() / (MediaPlayer::duration() == 0.0 ? 1.0 : MediaPlayer::duration());
+        if (m_progressSlider.isDragged(mouseEvent)) { MediaPlayer::seek(m_progressSlider.value * MediaPlayer::duration(), true); }
 
-        if (m_playBtn.isClicked(mouseEvent)) { m_mediaPlayer.isPaused() ? m_mediaPlayer.play() : m_mediaPlayer.pause(); }
-        if (m_volumeBtn.isClicked(mouseEvent)) { m_mediaPlayer.isMuted() ? m_mediaPlayer.unmute() : m_mediaPlayer.mute(); }
+        if (m_playBtn.isClicked(mouseEvent)) { MediaPlayer::isPaused() ? MediaPlayer::play() : MediaPlayer::pause(); }
+        if (m_volumeBtn.isClicked(mouseEvent)) { MediaPlayer::isMuted() ? MediaPlayer::unmute() : MediaPlayer::mute(); }
 
-        m_volumeSlider.value = m_mediaPlayer.volume() / 100.0;
-        if (m_volumeSlider.isDragged(mouseEvent)) { m_mediaPlayer.volume(m_volumeSlider.value * 100.0, true); }
+        m_volumeSlider.value = MediaPlayer::volume() / 100.0;
+        if (m_volumeSlider.isDragged(mouseEvent)) { MediaPlayer::volume(m_volumeSlider.value * 100.0, true); }
 
         if (m_fullscreenBtn.isClicked(mouseEvent)) { ToggleBorderlessWindowed(); }
 
@@ -175,25 +178,25 @@ void MediaPlayerPage::update()
                                       screenH - (PageConstants::TopBarHeight * 2.0f) - (PageConstants::BottomBarHeight * 1.25f)};
         if (mouseEvent.pressed && CheckCollisionPointRec(mouseEvent.pos, clickableArea))
         {
-            m_mediaPlayer.isPaused() ? m_mediaPlayer.play() : m_mediaPlayer.pause();
+            MediaPlayer::isPaused() ? MediaPlayer::play() : MediaPlayer::pause();
         }
 
         // Keyboard Events
-        if (IsKeyPressed(KEY_SPACE)) { m_mediaPlayer.isPaused() ? m_mediaPlayer.play() : m_mediaPlayer.pause(); }
-        else if (IsKeyPressed(KEY_LEFT)) { m_mediaPlayer.seek(-5.0); }
-        else if (IsKeyPressed(KEY_RIGHT)) { m_mediaPlayer.seek(5.0); }
-        else if (IsKeyPressed(KEY_UP)) { m_mediaPlayer.volume(5.0); }
-        else if (IsKeyPressed(KEY_DOWN)) { m_mediaPlayer.volume(-5.0); }
+        if (IsKeyPressed(KEY_SPACE)) { MediaPlayer::isPaused() ? MediaPlayer::play() : MediaPlayer::pause(); }
+        else if (IsKeyPressed(KEY_LEFT)) { MediaPlayer::seek(-5.0); }
+        else if (IsKeyPressed(KEY_RIGHT)) { MediaPlayer::seek(5.0); }
+        else if (IsKeyPressed(KEY_UP)) { MediaPlayer::volume(5.0); }
+        else if (IsKeyPressed(KEY_DOWN)) { MediaPlayer::volume(-5.0); }
         else if (IsKeyPressed(KEY_F)) { ToggleBorderlessWindowed(); }
     }
 
-    m_mediaPlayer.update();
+    MediaPlayer::update();
     computeLayout();
 
-    if (m_mediaPlayer.hasMedia())
+    if (MediaPlayer::hasMedia())
     {
         // Top Bar
-        m_mediaTitleLbl.text = m_mediaPlayer.title();
+        m_mediaTitleLbl.text = MediaPlayer::title();
 
         // Bottom Bar
         handleDuration();
@@ -210,14 +213,14 @@ void MediaPlayerPage::draw()
 {
     ClearBackground(BLACK);
 
-    if (m_mediaPlayer.isReady())
+    if (MediaPlayer::isReady())
     {
-        const RenderTexture2D &target = m_mediaPlayer.texture();
-        Rectangle src{0, 0, static_cast<float>(target.texture.width), -static_cast<float>(target.texture.height)};
-        Rectangle dst = letterboxedDst(m_mediaPlayer.videoWidth(), m_mediaPlayer.videoHeight(), GetScreenWidth(), GetScreenHeight());
+        Texture2D target = MediaPlayer::texture();
+        Rectangle src{0, 0, static_cast<float>(target.width), -static_cast<float>(target.height)};
+        Rectangle dst = letterboxedDst(MediaPlayer::videoWidth(), MediaPlayer::videoHeight(), GetScreenWidth(), GetScreenHeight());
 
         rlDisableColorBlend();
-        DrawTexturePro(target.texture, src, dst, {0.0f, 0.0f}, 0.0f, WHITE);
+        DrawTexturePro(target, src, dst, {0.0f, 0.0f}, 0.0f, WHITE);
         rlEnableColorBlend();
     }
 
@@ -270,19 +273,19 @@ void MediaPlayerPage::computeLayout()
                                        m_fullscreenBtn.iconSize, m_fullscreenBtn.iconSize};
 }
 
-void MediaPlayerPage::handlePlayPause() { m_playBtn.iconIndex = m_mediaPlayer.isPaused() ? 1 : 0; }
+void MediaPlayerPage::handlePlayPause() { m_playBtn.iconIndex = MediaPlayer::isPaused() ? 1 : 0; }
 
 void MediaPlayerPage::handleFullscreen() { m_fullscreenBtn.iconIndex = IsWindowState(FLAG_WINDOW_UNDECORATED) ? 0 : 1; }
 
 void MediaPlayerPage::handleVolume()
 {
-    if (m_mediaPlayer.isMuted() || m_mediaPlayer.volume() == 0.0)
+    if (MediaPlayer::isMuted() || MediaPlayer::volume() == 0.0)
     {
         m_volumeBtn.iconIndex = 3;
         return;
     }
 
-    double value = m_mediaPlayer.volume();
+    double value = MediaPlayer::volume();
     if (value > 65.0) { m_volumeBtn.iconIndex = 1; }
     else if ((value <= 65.0) && (value > 30.0)) { m_volumeBtn.iconIndex = 0; }
     else
@@ -293,7 +296,7 @@ void MediaPlayerPage::handleVolume()
 
 void MediaPlayerPage::handleDuration()
 {
-    auto totalDurationSecs = static_cast<int64_t>(m_mediaPlayer.duration());
+    auto totalDurationSecs = static_cast<int64_t>(MediaPlayer::duration());
     auto durationHours     = static_cast<int64_t>(totalDurationSecs / 3600);
     auto durationMins      = static_cast<int64_t>((totalDurationSecs % 3600) / 60);
     auto durationSecs      = static_cast<int64_t>(totalDurationSecs % 60);
@@ -304,7 +307,7 @@ void MediaPlayerPage::handleDuration()
 
 void MediaPlayerPage::handleProgress()
 {
-    auto totalCurrentTimeSecs = static_cast<int64_t>(m_mediaPlayer.currentTime());
+    auto totalCurrentTimeSecs = static_cast<int64_t>(MediaPlayer::currentTime());
     auto currentTimeHours     = static_cast<int64_t>(totalCurrentTimeSecs / 3600);
     auto currentTimeMins      = static_cast<int64_t>((totalCurrentTimeSecs % 3600) / 60);
     auto currentTimeSecs      = static_cast<int64_t>(totalCurrentTimeSecs % 60);
